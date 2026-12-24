@@ -67,15 +67,18 @@ export class Tree extends THREE.Group {
     uB: { value: new THREE.Color(STYLES.classic.b) },
     uSnow: { value: STYLES.classic.snow },
     uKick: { value: 0 },
+    uSky: { value: 0.6 },
   }
-  private mat = new THREE.MeshStandardMaterial({ roughness: 0.72, side: THREE.DoubleSide })
+  private mat: THREE.MeshStandardMaterial | THREE.MeshLambertMaterial
   private core: THREE.Mesh
   private trunk: THREE.Mesh
   private shade: THREE.Mesh
   style: TreeStyle = 'classic'
 
-  constructor(density = 1) {
+  /** `lite` lights the needles without reflections. They overlap many times over, so this is the biggest saving there is. */
+  constructor(density = 1, lite = false) {
     super()
+    this.mat = lite ? new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ roughness: 0.72, side: THREE.DoubleSide })
     const rnd = rng(42)
     const mats: THREE.Matrix4[] = [], order: number[] = [], tint: number[] = []
     const TIERS = 17
@@ -123,10 +126,14 @@ export class Tree extends THREE.Group {
           float sn = smoothstep(0.62, 0.95, vUp * 0.45 + vTip * 0.62 + (vTint - 1.0) * 0.5) * uSnow;
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.97, 1.0), sn);`)
         .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
+      if (lite) sh.fragmentShader = sh.fragmentShader
+        .replace('uniform vec3 uA, uB;', 'uniform float uSky; uniform vec3 uA, uB;')
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * (0.62 + 0.38 * vUp) * uSky;')
     }
     const fir = new THREE.InstancedMesh(geo, this.mat, mats.length)
     mats.forEach((m, i) => fir.setMatrixAt(i, m))
     fir.frustumCulled = false
+    if (lite) fir.onBeforeRender = (_r, scene) => { this.u.uSky.value = (scene as THREE.Scene).environmentIntensity }
     fir.receiveShadow = false
     this.add(fir)
 
@@ -175,7 +182,7 @@ export class Tree extends THREE.Group {
     gsap.to(this.u.uA.value, { r: a.r, g: a.g, b: a.b, duration: 0.8 })
     gsap.to(this.u.uB.value, { r: b.r, g: b.g, b: b.b, duration: 0.8 })
     gsap.to(this.u.uSnow, { value: s.snow, duration: 1.2 })
-    gsap.to(this.mat, { metalness: s.metal, roughness: s.metal ? 0.38 : 0.72, duration: 0.8 })
+    if (this.mat instanceof THREE.MeshStandardMaterial) gsap.to(this.mat, { metalness: s.metal, roughness: s.metal ? 0.38 : 0.72, duration: 0.8 })
     this.kick()
   }
 

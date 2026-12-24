@@ -5,11 +5,11 @@ import { bus, getState, setState } from './app/state'
 import { AudioEngine } from './systems/Audio'
 import { ChristmasScene } from './scene/ChristmasScene'
 import { ORNAMENTS, type OrnamentType } from './scene/Ornaments'
-import { toyMat } from './scene/kit'
-import { RoomStage, softEnvironment } from './stage/RoomStage'
+import { setDetail, toyMat } from './scene/kit'
+import { RoomStage, softEnvironment, warmUp } from './stage/RoomStage'
 import type { ArStage } from './stage/ArStage'
 import type { Stage } from './stage/Stage'
-import { Quality } from './systems/Quality'
+import { Quality, startTier } from './systems/Quality'
 import { gestures, onShake } from './systems/Gestures'
 import { buildUI } from './ui/ui'
 import { getLang, t } from './i18n'
@@ -23,9 +23,12 @@ const wantAr = config.flags.ar && mobile && !forceRoom
 
 const audio = new AudioEngine()
 const room = new RoomStage(document.querySelector('#room')!)
-const weak = mobile && (navigator.hardwareConcurrency ?? 8) <= 4 && /Android/.test(ua)
-const xmas = new ChristmasScene(audio, weak ? 0.5 : mobile ? 0.66 : 0.78)
-const quality = new Quality(xmas)
+const tier = startTier(room.renderer, /Android/.test(ua))
+audio.dry = tier > 1
+setDetail([1, 0.8, 0.6][tier]!)
+const xmas = new ChristmasScene(audio, tier > 1 ? 0.42 : tier ? 0.54 : mobile ? 0.66 : 0.78, tier > 0)
+if (tier > 1) xmas.glow.removeFromParent()
+const quality = new Quality(xmas, tier)
 let stage: Stage = room
 let ar: ArStage | null = null
 let shot: Blob | null = null
@@ -77,14 +80,14 @@ const ui = buildUI({
   again: () => { if (!ar) return; ar.unplace(); ui.setCoach('scan'); setState('scanning'); armTip() },
   replay: () => play(true),
   home: () => location.reload(),
-  photo: () => void photo(),
-  clip: () => void clip(),
+  photo: (wait, card) => void photo(wait, card),
+  clip: wait => void clip(wait),
   stopClip: () => recorder?.stop(),
-  save: () => { if (shot) void cap().then(c => c.saveFile(shot!)) },
+  save: async () => (shot ? (await cap()).keepFile(shot, ios) : false),
   share: async () => (shot ? (await cap()).shareFile(shot) : true),
   mute: () => { audio.unlock(); audio.setMuted(!audio.muted); return audio.muted },
   sound: () => audio.slide(),
-  sheet: px => { room.lift = innerWidth > 859 ? 84 : px },
+  sheet: px => { if (px) thumbs(); room.lift = innerWidth > 859 ? 84 : px },
   closeCinema: () => { xmas.closeCinema(); audio.duck(false); ui.cineSound(false) },
   unmuteClip: () => { if (xmas.globe.video) { xmas.globe.video.muted = false; audio.duck(true) } },
   game: () => { ui.toast('gameHow', 3500); xmas.startGame() },
@@ -132,7 +135,7 @@ function hook(s: Stage) {
       o.yaw += (home - o.yaw) * Math.min(1, dt * 0.8) * spin
     } else spin = 0
     if (s === room || (s as ArStage).placed) xmas.update(dt, time, s.camera)
-    quality.frame(dt, s)
+    quality.frame(s)
     if (debug) showDebug()
   })
   attach(s)
@@ -166,6 +169,10 @@ async function begin(tryAr: boolean) {
     stage = s
     s.anchor.add(xmas)
     quality.moved(s)
+    // The tree is still hidden; show it for the moment it takes to list what must be prepared.
+    s.anchor.visible = true
+    warmUp(s)
+    s.anchor.visible = false
     hook(s)
     canvas.style.opacity = ''
     room.canvas.style.display = 'none'
@@ -354,27 +361,44 @@ onShake(() => { if (getState() === 'play') xmas.flurry() })
 
 // --- Photo and clip --------------------------------------------------------
 
-async function photo() {
-  const c = await cap()
-  setState('photo')
-  audio.shutter()
-  const p = c.takePhoto(stage)
-  ui.flash()
-  navigator.vibrate?.(15)
-  shot = await p
-  ui.shot(shot)
+/** Counts down on screen, so everyone can get into the picture. */
+async function countIn(sec: number) {
+  for (let n = sec; n > 0; n--) { ui.timer(n); audio.tick(); await new Promise(r => setTimeout(r, 1000)) }
+  ui.timer(0)
 }
 
-async function clip() {
-  const c = await cap()
+async function photo(wait: number, card: boolean) {
   setState('photo')
   try {
-    const r = c.recordClip(stage, audio, p => ui.recording(p))
+    const c = await cap()
+    await countIn(wait)
+    audio.shutter()
+    const p = c.takePhoto(stage, card)
+    ui.flash()
+    navigator.vibrate?.(15)
+    shot = await p
+    ui.shot(shot)
+  } catch { setState('play') }
+}
+
+/** The scene stays playable while it records. */
+async function clip(wait: number) {
+  if (recorder) return
+  setState('photo')
+  try {
+    const c = await cap()
+    await countIn(wait)
+    setState('play')
+    ui.toast('clipOn', 2600)
+    audio.chime(4, 0.08)
+    const r = c.recordClip(stage, audio, quality.tier > 1, s => ui.recording(s, c.CLIP_SECONDS))
     recorder = r
     shot = await r.done
     ui.recording(null)
+    audio.duck(true)
+    document.querySelector('#d-shot')!.addEventListener('close', () => audio.duck(false), { once: true })
     ui.shot(shot)
-  } catch { ui.recording(null); setState('play') }
+  } catch { ui.recording(null); setState('play'); ui.toast('clipFail', 5000) }
   recorder = null
 }
 
@@ -382,16 +406,19 @@ async function clip() {
 
 document.addEventListener('visibilitychange', () => {
   const v = xmas.globe.video
-  if (document.hidden) { audio.pause(); stage.pause(); gsap.globalTimeline.pause(); v?.pause() }
+  if (document.hidden) { recorder?.stop(); audio.pause(); stage.pause(); gsap.globalTimeline.pause(); v?.pause() }
   else { audio.resume(); stage.resume(); gsap.globalTimeline.resume(); void v?.play() }
 })
 addEventListener('pointerup', () => audio.unlock(), { passive: true })
-document.addEventListener('click', e => { if ((e.target as HTMLElement).closest('button:not([data-sheet], [data-orn], [data-step], #photo)')) audio.tick() })
+document.addEventListener('click', e => { if ((e.target as HTMLElement).closest('button:not([data-sheet], [data-orn], [data-step], #photo, #snap)')) audio.tick() })
 document.addEventListener('contextmenu', e => { if (!(e.target as HTMLElement).closest('.media')) e.preventDefault() })
 document.addEventListener('gesturestart', e => e.preventDefault())
 
 /** Tray pictures are drawn from the real models, so they always match. */
+let drawn = false
 function thumbs() {
+  if (drawn) return
+  drawn = true
   const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true })
   r.setSize(198, 240)
   r.toneMapping = THREE.NeutralToneMapping
@@ -417,7 +444,8 @@ function thumbs() {
   r.forceContextLoss()
   ui.thumbs(out)
 }
-setTimeout(thumbs, 900)
+const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 200))
+setTimeout(() => idle(() => { room.prepare(); idle(() => { thumbs(); void cap() }) }), 1000)
 
 if (config.theme === 'newyear') {
   void import('./themes/newyear').then(({ countdown }) => {

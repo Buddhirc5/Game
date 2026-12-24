@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { U } from './kit'
+import { ball, U } from './kit'
 import { TREE, surface } from './Tree'
 
 export const LIGHT_MODES = ['warm', 'multi', 'twinkle', 'chase'] as const
@@ -58,7 +58,7 @@ export class Lights extends THREE.Group {
     const uniforms = { uTime: U.time, uVh: U.vh, uMode: this.mode, uRun: this.run }
 
     const bulb = new THREE.InstancedBufferGeometry()
-    const s = new THREE.SphereGeometry(0.0095, 10, 8)
+    const s = ball(0.0095, 10, 8)
     s.scale(1, 1.25, 1)
     bulb.index = s.index
     bulb.setAttribute('position', s.attributes.position!)

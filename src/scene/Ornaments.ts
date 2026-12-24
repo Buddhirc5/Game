@@ -93,7 +93,7 @@ export function gingerbread(k: number) {
 }
 
 type Slot = { p: THREE.Vector3; n: THREE.Vector3; type: OrnamentType | null; a: number; v: number; s: number; index: number }
-const m = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3()
+const m = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), eu = new THREE.Euler(), sv = new THREE.Vector3(), pv = new THREE.Vector3()
 const UP = new THREE.Vector3(0, 1, 0)
 const KEY = 'cotyt.decor.v1'
 
@@ -220,7 +220,7 @@ export class Ornaments extends THREE.Group {
       s.a += s.v * step
       const idle = Math.sin(t * 1.4 + s.index) * 0.035
       q.setFromAxisAngle(UP, Math.atan2(s.n.x, s.n.z))
-      q2.setFromEuler(new THREE.Euler(0, Math.sin(t * 0.5 + s.index * 2) * 0.3, s.a * 0.35 + idle))
+      q2.setFromEuler(eu.set(0, Math.sin(t * 0.5 + s.index * 2) * 0.3, s.a * 0.35 + idle))
       m.compose(s.p, q.multiply(q2), sv.setScalar(Math.max(0.001, s.s) * 1.12))
       this.meshes[s.type].setMatrixAt(n[s.type]++, m)
     }

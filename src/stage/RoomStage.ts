@@ -10,6 +10,14 @@ export function softEnvironment(r: THREE.WebGLRenderer) {
   return t
 }
 
+/** Gets shaders and pictures onto the graphics chip before anything needs them. */
+export function warmUp(s: Pick<Stage, 'renderer' | 'scene' | 'camera'>) {
+  void s.renderer.compileAsync(s.scene, s.camera).catch(() => {})
+  s.scene.traverse(o => {
+    for (const m of [(o as THREE.Mesh).material].flat()) { const map = (m as THREE.MeshBasicMaterial | undefined)?.map; if (map) s.renderer.initTexture(map) }
+  })
+}
+
 /** Bright studio on the first screen; a cosy room at night once the visitor steps in. */
 export class RoomStage implements Stage {
   readonly kind = 'room'
@@ -108,6 +116,15 @@ export class RoomStage implements Stage {
     this.camera.lookAt(0, ty, 0)
     this.camera.translateX(tx)
     this.anchor.rotation.y = 0
+  }
+
+  /** Builds the room out of sight, so stepping in does not stutter. */
+  prepare() {
+    if (this.room) return
+    this.room = this.build()
+    this.room.visible = false
+    this.scene.add(this.room)
+    warmUp(this)
   }
 
   /** The lights go down and the room appears around the tree. */

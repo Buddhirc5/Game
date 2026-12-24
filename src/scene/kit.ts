@@ -16,9 +16,16 @@ export type PartOpts = { p?: V3; r?: V3; s?: number | V3; rough?: number; metal?
 const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler()
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), col = new THREE.Color()
 
+let detail = 1
+/** Roundness of everything built after this call. 1 is full; slower phones get less, which is hard to see at table size. */
+export const setDetail = (d: number) => { detail = d }
+const seg = (n: number, least: number) => Math.max(Math.min(n, least), Math.round(n * detail))
+
 /** One coloured piece of a toy. Pieces are merged so a whole character is a single draw call. */
 export function part(geo: THREE.BufferGeometry, color: THREE.ColorRepresentation, o: PartOpts = {}) {
-  const g = geo.index ? geo.toNonIndexed() : geo.clone()
+  const g = geo.clone()
+  // Shared corners stay shared, so the graphics chip works each one out once.
+  if (!g.index) g.setIndex([...Array(g.attributes.position!.count).keys()])
   for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k)
   const s = o.s ?? 1
   if (Array.isArray(s)) v2.set(...s)
@@ -60,15 +67,15 @@ export function toy(parts: THREE.BufferGeometry[], shadow = true) {
   return m
 }
 
-export const ball = (r: number, w = 24, h = 18) => new THREE.SphereGeometry(r, w, h)
-export const box = (x: number, y: number, z: number, r = 0.01, seg = 3) => new RoundedBoxGeometry(x, y, z, seg, Math.min(r, x / 2.01, y / 2.01, z / 2.01))
-export const cyl = (a: number, b: number, h: number, seg = 24) => new THREE.CylinderGeometry(a, b, h, seg)
-export const cone = (r: number, h: number, seg = 20) => new THREE.ConeGeometry(r, h, seg)
-export const torus = (r: number, t: number, arc = Math.PI * 2, a = 10, b = 28) => new THREE.TorusGeometry(r, t, a, b, arc)
-export const capsule = (r: number, l: number) => new THREE.CapsuleGeometry(r, l, 4, 11)
-export const lathe = (pts: [number, number][], seg = 28) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), seg)
-export const tube = (pts: V3[], r: number, seg = 20, closed = false) =>
-  new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), closed), seg, r, 8, closed)
+export const ball = (r: number, w = 24, h = 18) => new THREE.SphereGeometry(r, seg(w, 8), seg(h, 6))
+export const box = (x: number, y: number, z: number, r = 0.01, n = 3) => new RoundedBoxGeometry(x, y, z, detail < 0.7 ? 1 : seg(n, 1), Math.min(r, x / 2.01, y / 2.01, z / 2.01))
+export const cyl = (a: number, b: number, h: number, n = 24) => new THREE.CylinderGeometry(a, b, h, seg(n, 8))
+export const cone = (r: number, h: number, n = 20) => new THREE.ConeGeometry(r, h, seg(n, 8))
+export const torus = (r: number, t: number, arc = Math.PI * 2, a = 10, b = 28) => new THREE.TorusGeometry(r, t, seg(a, 5), seg(b, 9), arc)
+export const capsule = (r: number, l: number) => new THREE.CapsuleGeometry(r, l, seg(4, 2), seg(11, 7))
+export const lathe = (pts: [number, number][], n = 28) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), seg(n, 10))
+export const tube = (pts: V3[], r: number, n = 20, closed = false) =>
+  new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), closed), n, r, seg(8, 5), closed)
 
 export function starShape(points: number, R: number, r: number) {
   const s = new THREE.Shape()

@@ -29,7 +29,7 @@ const en = {
   snow: 'Snow', off: 'Off', light: 'Light', heavy: 'Heavy',
   again: 'Place again', bigger: 'Bigger', smaller: 'Smaller', left: 'Turn left', right: 'Turn right', view: 'Size and angle',
   mute: 'Mute', unmute: 'Turn sound on', language: 'Language', credits: 'Credits', close: 'Close', home: 'Start again', restart: 'Replay the opening',
-  save: 'Save', share: 'Share', retake: 'Retake', clip: 'Record a clip', stop: 'Stop recording', photoReady: 'Your photo is ready', clipReady: 'Your clip is ready',
+  save: 'Save', share: 'Share', retake: 'Retake', clip: 'Record a video', stop: 'Stop recording', photoReady: 'Your photo is ready', clipReady: 'Your video is ready',
   saved: 'Saved to your downloads', shareText: ny ? 'Happy New Year! See mine and make your own:' : 'Merry Christmas! See my tree and grow your own:',
   hint1: 'Tap the tree to change its lights', hint2: 'Tap a gift to open it', hint3: 'Everyone on the table does something. Try them.',
   noCam: 'Your camera is off, so we set the tree up in our room instead.',
@@ -45,6 +45,8 @@ const en = {
   blocked: 'The camera is blocked', tryAgain: 'Try again',
   iosFix1: 'Tap the page button beside the address', iosFix2: 'Open Website Settings and set Camera to Allow', iosFix3: 'Come back, tap Try again and allow motion too',
   andFix1: 'Tap the icon on the left of the address', andFix2: 'Open Permissions and turn Camera on', andFix3: 'Come back and tap Try again',
+  shoot: 'Photo or video', snap: 'Take a photo', timer: 'Timer', frame: 'Photo style', framed: ny ? 'Greeting card' : 'Christmas card', full: 'Full picture',
+  clipOn: 'Recording. Tap things to make them move!', clipFail: 'This phone could not record the video. Its own screen recorder will work.',
 }
 export type Key = keyof typeof en
 
@@ -77,6 +79,8 @@ const si: Partial<Record<Key, string>> = {
   blocked: 'කැමරාව අවහිර කර ඇත', tryAgain: 'නැවත උත්සාහ කරන්න',
   iosFix1: 'ලිපිනය අසල ඇති පිටු බොත්තම තට්ටු කරන්න', iosFix2: 'Website Settings අරින්න, Camera සඳහා Allow තෝරන්න', iosFix3: 'ආපසු පැමිණ නැවත උත්සාහ කරන්න, චලනයටද අවසර දෙන්න',
   andFix1: 'ලිපිනයේ වම් පස ඇති අයිකනය තට්ටු කරන්න', andFix2: 'Permissions අරින්න, Camera සක්‍රිය කරන්න', andFix3: 'ආපසු පැමිණ නැවත උත්සාහ කරන්න',
+  shoot: 'ඡායාරූපය හෝ වීඩියෝව', snap: 'ඡායාරූපයක් ගන්න', timer: 'කාල ගණකය', frame: 'ඡායාරූප විලාසය', framed: 'සුබපැතුම් පත', full: 'සම්පූර්ණ රූපය',
+  clipOn: 'පටිගත වෙමින්. දේවල් තට්ටු කර බලන්න!', clipFail: 'මෙම දුරකථනයට වීඩියෝව පටිගත කළ නොහැකි විය. දුරකථනයේ තිර පටිගත කිරීම භාවිත කරන්න.',
 }
 
 // NEEDS NATIVE REVIEW: every Tamil string below.
@@ -108,6 +112,8 @@ const ta: Partial<Record<Key, string>> = {
   blocked: 'கேமரா தடுக்கப்பட்டுள்ளது', tryAgain: 'மீண்டும் முயலவும்',
   iosFix1: 'முகவரிக்கு அருகிலுள்ள பக்கப் பொத்தானைத் தட்டவும்', iosFix2: 'Website Settings திறந்து Camera க்கு Allow தேர்ந்தெடுக்கவும்', iosFix3: 'திரும்பி வந்து மீண்டும் முயலவும், அசைவையும் அனுமதிக்கவும்',
   andFix1: 'முகவரியின் இடப்பக்க ஐகானைத் தட்டவும்', andFix2: 'Permissions திறந்து Camera ஐ இயக்கவும்', andFix3: 'திரும்பி வந்து மீண்டும் முயலவும்',
+  shoot: 'படம் அல்லது காணொளி', snap: 'படம் எடு', timer: 'நேரக்கணிப்பு', frame: 'பட வடிவம்', framed: 'வாழ்த்து அட்டை', full: 'முழுப் படம்',
+  clipOn: 'பதிவாகிறது. பொருட்களைத் தட்டிப் பாருங்கள்!', clipFail: 'இந்தத் தொலைபேசியால் காணொளியைப் பதிவு செய்ய முடியவில்லை. அதன் திரைப் பதிவைப் பயன்படுத்தவும்.',
 }
 export const GREETINGS = ny
   ? { en: 'Happy New Year 2027', si: 'සුබ නව වසරක් වේවා!', ta: 'இனிய புத்தாண்டு நல்வாழ்த்துக்கள்!' }

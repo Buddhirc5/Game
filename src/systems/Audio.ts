@@ -41,6 +41,8 @@ export class AudioEngine {
   private timer = 0
   private queue: { t: number; i: number; bar: number; barAt: number; song: (typeof ORDER)[number] } | null = null
   private ducked = false
+  /** Set on slower phones to leave out the echo, which is costly to work out. */
+  dry = false
   level = (() => { try { const v = localStorage.getItem(MKEY); return v === null ? 1 : Math.min(2, Math.max(0, +v || 0)) } catch { return 1 } })()
   muted = (() => { try { return localStorage.getItem(KEY) === '1' } catch { return false } })()
 
@@ -61,13 +63,13 @@ export class AudioEngine {
     this.music = c.createGain()
     this.music.gain.value = 0.0001
     this.music.connect(this.out)
-    const n = c.sampleRate * 2.2, ir = c.createBuffer(2, n, c.sampleRate)
+    const n = c.sampleRate * (this.dry ? 0.02 : 2.2), ir = c.createBuffer(2, n, c.sampleRate)
     for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2) }
     this.wet = c.createConvolver()
     this.wet.buffer = ir
     const wg = c.createGain()
     wg.gain.value = 0.3
-    this.wet.connect(wg).connect(this.out)
+    if (!this.dry) this.wet.connect(wg).connect(this.out)
     this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate)
     const nd = this.noise.getChannelData(0)
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1
@@ -109,6 +111,12 @@ export class AudioEngine {
   }
   pause() { void this.ctx?.suspend() }
   resume() { void this.ctx?.resume() }
+  /** True when sound is really running, so a recording never waits for silence that does not arrive. */
+  async ready() {
+    if (!this.ctx) return false
+    if (this.ctx.state !== 'running') await Promise.race([this.ctx.resume(), new Promise(r => setTimeout(r, 600))]).catch(() => {})
+    return this.ctx.state === 'running'
+  }
   stream() {
     if (!this.ctx) return null
     if (!this.tap) { this.tap = this.ctx.createMediaStreamDestination(); this.out.connect(this.tap) }

@@ -13,6 +13,7 @@ export const icons = {
   save: i('<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/>'),
   share: i('<path d="M12 15V4M8 7.500 12 3.500l4 4"/><path d="M6 11.500H5v9h14v-9h-1"/>'),
   retake: i('<path d="M4.500 12a7.500 7.500 0 1 0 2.500-5.600L4.500 8.500"/><path d="M4.500 4v4.500H9"/>'),
+  camera: i('<path d="M4 8.500h3.500L9 6h6l1.500 2.500H20v10H4z"/><circle cx="12" cy="13" r="3.200"/>'),
   video: i('<rect x="3" y="6.500" width="12.500" height="11" rx="3"/><path d="m15.500 11 5-3v8l-5-3"/>'),
   plus: i('<path d="M12 5v14M5 12h14"/>'),
   minus: i('<path d="M5 12h14"/>'),

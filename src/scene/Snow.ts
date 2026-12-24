@@ -2,8 +2,6 @@ import * as THREE from 'three'
 import gsap from 'gsap'
 import { U, rng } from './kit'
 
-const N = 1100
-
 /** Falling snow in three depth layers, plus the drift it leaves on the table. */
 export class Snow extends THREE.Group {
   private density = { value: 0 }
@@ -11,9 +9,9 @@ export class Snow extends THREE.Group {
   private cover = { value: 0 }
   level = 0
 
-  constructor(radius = 1.25, height = 2) {
+  constructor(count = 1100, radius = 1.25, height = 2) {
     super()
-    const r = rng(3), pos = new Float32Array(N * 3), seed = new Float32Array(N * 3)
+    const N = count, r = rng(3), pos = new Float32Array(N * 3), seed = new Float32Array(N * 3)
     for (let i = 0; i < N; i++) {
       const a = r() * Math.PI * 2, d = Math.sqrt(r()) * radius
       pos.set([Math.cos(a) * d, r() * height, Math.sin(a) * d], i * 3)

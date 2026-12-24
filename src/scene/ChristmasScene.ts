@@ -33,7 +33,7 @@ export class ChristmasScene extends THREE.Group {
   readonly star = new Star()
   readonly decor = new Ornaments()
   readonly gifts = new Gifts()
-  readonly snow = new Snow()
+  readonly snow: Snow
   readonly fx = new Particles()
   readonly santa = new SantaFlight()
   readonly globe = new SnowGlobe()
@@ -60,9 +60,10 @@ export class ChristmasScene extends THREE.Group {
   private world: THREE.Object3D[]
   private worldOn = false
 
-  constructor(readonly audio: AudioEngine, density: number) {
+  constructor(readonly audio: AudioEngine, density: number, lite = false) {
     super()
-    this.tree = new Tree(density)
+    this.tree = new Tree(density, lite)
+    this.snow = new Snow(lite ? 600 : 1100)
     this.twist.add(this.tree, this.lights, this.decor)
     this.globe.position.set(0.63, 0, 0.47)
     this.globe.rotation.y = 0.5

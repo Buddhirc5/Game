@@ -23,10 +23,10 @@ export type Actions = {
   again(): void
   replay(): void
   home(): void
-  photo(): void
-  clip(): void
+  photo(wait: number, card: boolean): void
+  clip(wait: number): void
   stopClip(): void
-  save(): void
+  save(): Promise<boolean>
   share(): Promise<boolean>
   mute(): boolean
   sound(): void
@@ -102,6 +102,14 @@ export function buildUI(a: Actions, o: { ar: boolean; clip: boolean; ios: boolea
       <div class="seg" id="snows">${(['off', 'light', 'heavy'] as const).map((k, i) => `<button data-snow="${i}" aria-pressed="${i === 1}">${T(k)}</button>`).join('')}</div>
     </div>
 
+    <div class="sheet" id="s-shoot">
+      <div class="shoot"><button class="btn dark" id="snap">${icons.camera}${T('snap')}</button>${o.clip && f.clip ? `<button class="btn berry" id="clip">${icons.video}${T('clip')}</button>` : ''}</div>
+      <h2 data-t="timer"></h2>
+      <div class="seg" id="waits"><button data-wait="0" aria-pressed="true">${T('off')}</button><button data-wait="3" aria-pressed="false">3 s</button><button data-wait="10" aria-pressed="false">10 s</button></div>
+      <h2 data-t="frame"></h2>
+      <div class="seg" id="frames"><button data-card="1" aria-pressed="true">${T('framed')}</button><button data-card="0" aria-pressed="false">${T('full')}</button></div>
+    </div>
+
     <div class="sheet" id="s-magic"><div class="grid">
       <button class="wide berry" data-magic="santa">${icons.santa}${T('santa')}</button>
       ${f.game ? `<button class="wide" data-magic="game">${icons.sack}${T('game')}</button>` : ''}
@@ -116,7 +124,6 @@ export function buildUI(a: Actions, o: { ar: boolean; clip: boolean; ios: boolea
       <h2 data-t="language"></h2>
       <div class="seg" role="group"><button data-lang="en" lang="en">English</button><button data-lang="si" lang="si">සිංහල</button><button data-lang="ta" lang="ta">தமிழ்</button></div>
       <div class="grid three">
-        ${o.clip && f.clip ? `<button id="clip">${icons.video}${T('clip')}</button>` : ''}
         <button id="replay">${icons.replay}${T('restart')}</button>
         <button id="credits">${icons.link}${T('credits')}</button>
       </div>
@@ -125,7 +132,7 @@ export function buildUI(a: Actions, o: { ar: boolean; clip: boolean; ios: boolea
     <nav class="dock">
       <button data-sheet="decor" aria-expanded="false">${icons.ornament}${T('decorate')}</button>
       <button data-sheet="lights" aria-expanded="false">${icons.bulb}${T('lights')}</button>
-      <button class="shutter" id="photo" data-l="photo"><i></i></button>
+      <button class="shutter" id="photo" data-sheet="shoot" data-l="shoot" aria-expanded="false"><i></i></button>
       <button data-sheet="magic" aria-expanded="false">${icons.wand}${T('magic')}</button>
       <button data-sheet="more" aria-expanded="false">${icons.more}${T('more')}</button>
     </nav>
@@ -139,7 +146,8 @@ export function buildUI(a: Actions, o: { ar: boolean; clip: boolean; ios: boolea
     <button class="round x" id="gameX" data-l="close">${icons.close}</button>
     <div class="pads"><button class="round" data-nudge="-0.22" data-l="left">←</button><button class="round" data-nudge="0.22" data-l="right">→</button></div>
   </section>
-  <div class="recbar" hidden><button class="btn" id="recStop">${T('stop')}</button></div>
+  <div class="recbar" hidden><button class="btn" id="recStop"><i></i><span id="recTime">0:00</span>${T('stop')}</button></div>
+  <p class="timer" role="timer" hidden></p>
   <div class="flash"></div>
   <p class="maker" lang="en">Made by Buddhi Sandeepa</p>
 
@@ -198,7 +206,7 @@ export function buildUI(a: Actions, o: { ar: boolean; clip: boolean; ios: boolea
   each('[data-music]', e => { press('#music', e); a.music(+e.dataset.music!) })
 
   on('#start', () => a.start()); on('#start3d', a.start3d); on('#skip', a.skip)
-  each('[data-sheet]', e => { sheet(e.dataset.sheet!); a.sound() })
+  each('[data-sheet]', e => { if (e.id === 'photo' && document.body.dataset.rec) return a.stopClip(); sheet(e.dataset.sheet!); a.sound() })
   each('[data-lang]', e => { applyLang(e.dataset.lang as Lang); setMute(muted); if (coach) setCoach(coach) })
   each('[data-mode]', e => a.light(+e.dataset.mode!))
   each('[data-style]', e => { press('#styles', e); a.style(e.dataset.style as TreeStyle) })
@@ -209,8 +217,11 @@ export function buildUI(a: Actions, o: { ar: boolean; clip: boolean; ios: boolea
   each('[data-nudge]', e => a.nudge(+e.dataset.nudge!))
   on('#decorAll', () => { sheet(''); a.decorAll() }); on('#undo', a.undo)
   on('#again', () => { sheet(''); a.again() }); on('#replay', () => { sheet(''); a.replay() })
-  on('#photo', () => { sheet(''); a.photo() }); on('#clip', () => { sheet(''); a.clip() }); on('#recStop', a.stopClip)
-  on('#save', () => { a.save(); toast('saved') })
+  let wait = 0, card = true
+  each('[data-wait]', e => { press('#waits', e); wait = +e.dataset.wait! })
+  each('[data-card]', e => { press('#frames', e); card = e.dataset.card === '1' })
+  on('#snap', () => { sheet(''); a.photo(wait, card) }); on('#clip', () => { sheet(''); a.clip(wait) }); on('#recStop', a.stopClip)
+  on('#save', () => void a.save().then(ok => { if (ok) toast('saved') }))
   on('#share', () => void a.share().then(ok => { if (!ok) toast('saved') }))
   on('#retake', () => $<HTMLDialogElement>('#d-shot').close())
   on('#credits', () => $<HTMLDialogElement>('#d-cred').showModal())
@@ -288,7 +299,15 @@ export function buildUI(a: Actions, o: { ar: boolean; clip: boolean; ios: boolea
     canUndo: (y: boolean) => { $<HTMLButtonElement>('#undo').disabled = !y },
     thumbs: (m: Record<OrnamentType, string>) => document.querySelectorAll<HTMLElement>('[data-orn]').forEach(e => { e.querySelector('img')!.src = m[e.dataset.orn as OrnamentType] }),
     flash: () => { const e = $('.flash'); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on') },
-    recording: (p: number | null) => { const r = $('.recbar'); r.hidden = p === null; $('#recStop').style.setProperty('--p', String(p ?? 0)) },
+    /** Seconds recorded so far, or null when it is over. */
+    recording: (sec: number | null, max = 1) => {
+      $('.recbar').hidden = sec === null
+      if (sec === null) { delete document.body.dataset.rec; return }
+      document.body.dataset.rec = '1'
+      $('#recTime').textContent = `0:${String(Math.min(max, Math.floor(sec))).padStart(2, '0')}`
+      $('#recStop').style.setProperty('--p', String(Math.min(1, sec / max)))
+    },
+    timer: (n: number) => { const e = $('.timer'); e.hidden = !n; e.innerHTML = `<b>${n}</b>` },
     shot: (b: Blob) => {
       const url = URL.createObjectURL(b), video = b.type.startsWith('video')
       const m = document.createElement(video ? 'video' : 'img')

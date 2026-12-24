@@ -59,7 +59,7 @@ Automated tests use a fake camera. **AR tracking has not been confirmed on a rea
 2. Move over a table until the snowflake ring appears, then tap. The tree should stay put as you walk around it.
 3. Drag to move, pinch to resize, twist to turn. Tap the pin button to place it again.
 4. Hang an ornament by dragging, change the lights, open a gift, call Santa.
-5. Take a photo, save it, share it. Record a clip.
+5. Tap the red button. Take a photo with each style, save it, share it. Record a video, tap things while it records, stop it, play it, save it, share it.
 6. Refuse the camera once: the help steps should appear, with a way into the 3D room.
    Also listen: the song should be soft, also with the iPhone ring switch on silent.
 7. Open the link inside WhatsApp and Facebook.

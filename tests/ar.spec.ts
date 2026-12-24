@@ -25,6 +25,20 @@ test('scan, place, grow, play', async ({ page, context }) => {
   await expect(body).toHaveAttribute('data-state', 'placing', { timeout: 45_000 })
   await page.touchscreen.tap(200, 500)
   await expect(body).toHaveAttribute('data-state', 'play', { timeout: 40_000 })
+  // Recording includes the camera picture, so the video must not be black.
+  await page.locator('#photo').click()
+  await page.locator('#clip').click()
+  await expect(page.locator('#recStop')).toBeVisible({ timeout: 15_000 })
+  await page.waitForTimeout(4000)
+  await page.locator('#photo').click()
+  const v = page.locator('#d-shot video')
+  await expect(v).toBeVisible({ timeout: 20_000 })
+  await expect.poll(() => v.evaluate((x: HTMLVideoElement) => {
+    const k = document.createElement('canvas').getContext('2d')!
+    k.drawImage(x, 0, 0, 1, 1)
+    return k.getImageData(0, 0, 1, 1).data.slice(0, 3).reduce((a, b) => a + b, 0)
+  }), { timeout: 15_000 }).toBeGreaterThan(60)
+  await page.locator('#retake').click()
   await expect(page.locator('#again')).toBeVisible()
   await page.locator('#again').tap()
   await expect(body).toHaveAttribute('data-state', /scanning|placing/)
