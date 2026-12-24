@@ -1,0 +1,9 @@
+node_modules
+dist
+public/external
+test-results
+playwright-report
+.vercel
+*.log
+test-results
+playwright-report

@@ -1,0 +1,32 @@
+{
+  "name": "christmas-on-your-table",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "node scripts/copy-engine.mjs && tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173",
+    "predev": "node scripts/copy-engine.mjs",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "@8thwall/engine-binary": "1.0.0",
+    "@fontsource-variable/google-sans-flex": "5.3.5",
+    "@fontsource-variable/noto-sans-sinhala": "5.3.1",
+    "@fontsource-variable/noto-sans-tamil": "5.3.1",
+    "@fontsource/young-serif": "5.3.1",
+    "gsap": "3.15.1",
+    "qrcode": "1.5.4",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@types/node": "22.20.8",
+    "@types/qrcode": "1.5.6",
+    "@types/three": "0.170.0",
+    "@vitejs/plugin-basic-ssl": "1.2.0",
+    "typescript": "5.9.3",
+    "vite": "6.4.6"
+  }
+}
