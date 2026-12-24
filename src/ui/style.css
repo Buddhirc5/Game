@@ -214,6 +214,14 @@ dialog.cred a { color: inherit; }
 .cta .disc svg { animation: hint 2.400s var(--ease) infinite; }
 @keyframes hint { 0%, 55%, 100% { transform: none; } 75% { transform: translateX(5px); } }
 
+/* Who it is from */
+.dept { margin-bottom: 12px; font-size: 14px; line-height: 1.35; animation: rise .8s var(--ease) backwards; }
+.dept b { display: block; font-weight: 620; }
+.dept span { color: var(--berry); font-weight: 540; }
+.maker { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: 3px; font-size: 9px; line-height: 1; letter-spacing: .01em; color: var(--ink-2); opacity: .6; pointer-events: none; }
+body:not([data-state=landing], [data-state=loading]) .maker { color: #fff; opacity: .5; }
+@media (min-width: 860px) { .dept { font-size: 17px; margin-bottom: 20px; } .landing .copy { padding-bottom: 250px; } }
+
 /* Guide */
 dialog.guide { padding: 24px 18px 18px; }
 dialog.guide h2 { padding: 4px 44px 0; font-size: 24px; }

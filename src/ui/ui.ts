@@ -68,7 +68,7 @@ export function buildUI(a: Actions, o: { ar: boolean; clip: boolean; ios: boolea
   const fixes: Key[] = o.ios ? ['iosFix1', 'iosFix2', 'iosFix3'] : ['andFix1', 'andFix2', 'andFix3']
   $('#ui').innerHTML = `
   <main class="landing">
-    <div class="copy"><h1 data-t="headline"></h1><p class="sub" data-t="${o.ar ? 'sub' : 'subDesk'}"></p></div>
+    <div class="copy"><p class="dept" lang="en"><b>${config.brand.department}</b><span>Make Banking simple &amp; joyful</span></p><h1 data-t="headline"></h1><p class="sub" data-t="${o.ar ? 'sub' : 'subDesk'}"></p></div>
     <div class="go">
       <button class="cta" id="start"><span class="load"></span><span id="ctaText" data-t="${o.ar ? 'start' : 'start3d'}"></span><span class="disc">${icons.arrow}</span></button>
       ${o.ar ? `<button class="link" id="start3d" data-t="in3d"></button>` : ''}
@@ -141,6 +141,7 @@ export function buildUI(a: Actions, o: { ar: boolean; clip: boolean; ios: boolea
   </section>
   <div class="recbar" hidden><button class="btn" id="recStop">${T('stop')}</button></div>
   <div class="flash"></div>
+  <p class="maker" lang="en">Made by Buddhi Sandeepa</p>
 
   <dialog class="shot" id="d-shot"><h2 class="sr" data-t="photoReady"></h2><div id="media"></div>
     <div class="row"><button class="btn dark" id="share">${icons.share}${T('share')}</button><button class="btn" id="save">${icons.save}${T('save')}</button></div>
