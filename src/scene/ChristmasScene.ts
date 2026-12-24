@@ -203,7 +203,7 @@ export class ChristmasScene extends THREE.Group {
       .call(() => a.run(true), [], 5.8)
       .set(this.gifts, { visible: true }, 6.7)
       .call(() => { this.gifts.slideOut(); a.paper() }, [], 6.7)
-      .call(() => { this.snow.set(1); bus.emit('greeting', undefined); a.carol(config.theme === 'newyear' ? 'silent' : 'jingle') }, [], 7.4)
+      .call(() => { this.snow.set(1); bus.emit('greeting', undefined); a.carol(config.theme === 'newyear' ? 'deck' : 'jingle') }, [], 7.4)
       .to({}, { duration: 0.6 })
     if (reducedMotion) tl.progress(1)
   }

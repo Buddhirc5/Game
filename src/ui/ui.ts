@@ -33,6 +33,9 @@ export type Actions = {
   sheet(px: number): void
   closeCinema(): void
   unmuteClip(): void
+  music(l: number): void
+  step(n: number): void
+  retry(): void
   game(): void
   stopGame(): void
   nudge(d: number): void
@@ -48,9 +51,21 @@ const magicTiles: [string, keyof typeof icons, Key, boolean][] = [
   config.theme === 'newyear' ? ['fireworks', 'firework', 'fireworks', true] : ['snowman', 'sparkle', 'snowman', f.snowman],
 ]
 
-export function buildUI(a: Actions, o: { ar: boolean; clip: boolean }) {
+/** The animated picture for each step of the guide. */
+const demos = {
+  motion: `<div class="ph"><i class="wave"></i><i class="wave w2"></i><div class="ask">${icons.shake}<b data-t="askMotion"></b><span data-t="allow"></span></div></div><i class="finger"></i>`,
+  camera: `<div class="ph"><i class="lens"></i><div class="ask">${icons.video}<b data-t="askCamera"></b><span data-t="allow"></span></div></div><i class="finger"></i>`,
+  scan: `<i class="desk"></i><div class="ph move"><i class="ring"></i></div>`,
+  place: `<i class="desk"></i><div class="ph"><i class="ring on"></i><svg class="mini" viewBox="0 0 64 80"><path d="M32 12 50 34h-8l12 17H10l12-17h-8z" fill="#3f9a5b"/><rect x="28" y="51" width="8" height="10" fill="#a8733f"/><circle cx="25" cy="42" r="3" fill="#d3232f"/><circle cx="38" cy="36" r="3" fill="#ffcf5c"/><circle cx="34" cy="25" r="2.500" fill="#d3232f"/><path d="m32 3 2.300 4.800 5.200.7-3.800 3.600.9 5.200-4.600-2.500-4.600 2.500.9-5.200-3.800-3.600 5.200-.7z" fill="#ffcf5c"/></svg></div><i class="finger tap"></i>`,
+}
+
+export function buildUI(a: Actions, o: { ar: boolean; clip: boolean; ios: boolean; music: number }) {
   const langs = `<div class="langs" role="group" data-l="language"><button data-lang="en" lang="en">EN</button><button data-lang="si" lang="si">සිං</button><button data-lang="ta" lang="ta">த</button></div>`
   const brand = `<div class="brand">${config.brand.logo ? `<img src="${config.brand.logo}" alt="${config.brand.name}">` : config.brand.name}</div>`
+  const guide: [keyof typeof demos, Key, Key][] = o.ios
+    ? [['motion', 'ios1', 'ios1b'], ['camera', 'ios2', 'ios2b'], ['place', 'ios3', 'ios3b']]
+    : [['camera', 'and1', 'and1b'], ['scan', 'and2', 'and2b'], ['place', 'and3', 'and3b']]
+  const fixes: Key[] = o.ios ? ['iosFix1', 'iosFix2', 'iosFix3'] : ['andFix1', 'andFix2', 'andFix3']
   $('#ui').innerHTML = `
   <main class="landing">
     <div class="copy"><h1 data-t="headline"></h1><p class="sub" data-t="${o.ar ? 'sub' : 'subDesk'}"></p></div>
@@ -96,9 +111,11 @@ export function buildUI(a: Actions, o: { ar: boolean; clip: boolean }) {
     <div class="sheet" id="s-more">
       <h2 data-t="view"></h2>
       <div class="seg">${(['smaller', 'bigger', 'left', 'right'] as const).map((k, i) => `<button data-view="${k}" data-l="${k}">${[icons.minus, icons.plus, icons.left, icons.right][i]}</button>`).join('')}</div>
+      <h2 data-t="music"></h2>
+      <div class="seg" id="music">${(['off', 'low', 'high'] as const).map((k, i) => `<button data-music="${i}" aria-pressed="${i === o.music}">${T(k)}</button>`).join('')}</div>
       <h2 data-t="language"></h2>
       <div class="seg" role="group"><button data-lang="en" lang="en">English</button><button data-lang="si" lang="si">සිංහල</button><button data-lang="ta" lang="ta">தமிழ்</button></div>
-      <div class="row list" style="display:grid;gap:0">
+      <div class="grid three">
         ${o.clip && f.clip ? `<button id="clip">${icons.video}${T('clip')}</button>` : ''}
         <button id="replay">${icons.replay}${T('restart')}</button>
         <button id="credits">${icons.link}${T('credits')}</button>
@@ -131,6 +148,13 @@ export function buildUI(a: Actions, o: { ar: boolean; clip: boolean }) {
   <dialog class="card" id="d-card"><p class="big" lang="en">${GREETINGS.en}</p><p class="line" lang="si">${GREETINGS.si}</p><p class="line" lang="ta">${GREETINGS.ta}</p><p class="from">${config.brand.name}<br>${config.brand.department}</p><div class="stack"><button class="btn dark" data-close data-t="close"></button></div></dialog>
   <dialog id="d-over"><h2 data-t="wellDone"></h2><p class="scorebig" id="oScore">0</p><p><span data-t="best"></span> <b id="oBest">0</b></p><div class="stack"><button class="btn dark" id="gAgain" data-t="playAgain"></button><button class="btn" id="gDone" data-t="done"></button></div></dialog>
   <dialog id="d-inapp"><h2 data-t="inappTitle"></h2><p data-t="inappBody"></p><div class="stack"><button class="btn dark" id="copy">${icons.link}${T('copy')}</button><button class="btn" id="inapp3d" data-t="in3d"></button></div></dialog>
+  <dialog class="guide" id="d-guide"><button class="round gx" data-close data-l="close">${icons.close}</button><h2 data-t="steps"></h2>
+    <div class="demo" aria-hidden="true"></div>
+    <ol>${guide.map(([, a, b], i) => `<li><button data-step="${i}"><i>${i + 1}</i><span><b data-t="${a}"></b><small data-t="${b}"></small></span></button></li>`).join('')}</ol>
+    <div class="stack"><button class="btn dark" id="allow" autofocus>${T('allowStart')}${icons.arrow}</button></div></dialog>
+  <dialog class="guide" id="d-fix"><h2 data-t="blocked"></h2>
+    <ol class="fix">${fixes.map((k, i) => `<li><div><i>${i + 1}</i><b data-t="${k}"></b></div></li>`).join('')}</ol>
+    <div class="stack"><button class="btn dark" id="retry">${icons.retake}${T('tryAgain')}</button><button class="btn" id="fix3d" data-t="in3d"></button></div></dialog>
   <dialog class="cred" id="d-cred"><h2 data-t="credits"></h2>
     <p>Created by ${config.brand.department}, ${config.brand.name}.</p>
     <p>AR tracking uses the 8th Wall engine, created by Niantic Spatial. Copyright © 2026 Niantic Spatial, Inc. All rights reserved. Used unmodified under the <a href="/external/xr/LICENSE" target="_blank" rel="noopener">engine licence</a>, which includes a disclaimer of warranties. Niantic Spatial does not sponsor or endorse this app.</p>
@@ -147,13 +171,32 @@ export function buildUI(a: Actions, o: { ar: boolean; clip: boolean }) {
   const sheet = (n: string) => {
     if (!n && !open) return
     open = open === n ? '' : n
+    if (open) $('.toast').classList.remove('on')
     document.querySelectorAll<HTMLElement>('.sheet').forEach(s => { const y = s.id === `s-${open}`; s.classList.toggle('on', y); s.inert = !y })
     a.sheet(open ? $(`#s-${open}`).offsetHeight : 0)
     document.querySelectorAll('[data-sheet]').forEach(b => b.setAttribute('aria-expanded', String((b as HTMLElement).dataset.sheet === open)))
   }
   document.querySelectorAll<HTMLElement>('.sheet').forEach(s => { s.inert = true })
 
-  on('#start', a.start); on('#start3d', a.start3d); on('#skip', a.skip)
+  // Guide: plays through its steps by itself; tapping a step shows that one.
+  let walk = 0
+  const show = (n: number) => {
+    const d = $('.demo')
+    d.innerHTML = demos[guide[n]![0]]
+    d.querySelectorAll<HTMLElement>('[data-t]').forEach(e => { e.textContent = t(e.dataset.t as Key) })
+    document.querySelectorAll('[data-step]').forEach((b, i) => b.setAttribute('aria-current', i === n ? 'step' : 'false'))
+    a.step(n)
+    clearTimeout(walk)
+    walk = window.setTimeout(() => { if ($<HTMLDialogElement>('#d-guide').open) show((n + 1) % guide.length) }, 3000)
+  }
+  each('[data-step]', e => show(+e.dataset.step!))
+  $('#d-guide').addEventListener('close', () => clearTimeout(walk))
+  on('#allow', () => { $<HTMLDialogElement>('#d-guide').close(); a.start() })
+  on('#retry', a.retry)
+  on('#fix3d', () => { $<HTMLDialogElement>('#d-fix').close(); a.start3d() })
+  each('[data-music]', e => { press('#music', e); a.music(+e.dataset.music!) })
+
+  on('#start', () => a.start()); on('#start3d', a.start3d); on('#skip', a.skip)
   each('[data-sheet]', e => { sheet(e.dataset.sheet!); a.sound() })
   each('[data-lang]', e => { applyLang(e.dataset.lang as Lang); setMute(muted); if (coach) setCoach(coach) })
   each('[data-mode]', e => a.light(+e.dataset.mode!))
@@ -210,6 +253,7 @@ export function buildUI(a: Actions, o: { ar: boolean; clip: boolean }) {
 
   let timer = 0
   const toast = (k: Key, ms = 3200) => {
+    if (open) return
     const e = $('.toast')
     e.textContent = t(k)
     e.classList.add('on')
@@ -256,6 +300,8 @@ export function buildUI(a: Actions, o: { ar: boolean; clip: boolean }) {
       $('#d-shot').addEventListener('close', () => URL.revokeObjectURL(url), { once: true })
     },
     gameOver: (score: number, best: number) => { $('#oScore').textContent = String(score); $('#oBest').textContent = String(best); $<HTMLDialogElement>('#d-over').showModal() },
+    guide: () => { $<HTMLDialogElement>('#d-guide').showModal(); show(0) },
+    blocked: () => $<HTMLDialogElement>('#d-fix').showModal(),
     inApp: () => $<HTMLDialogElement>('#d-inapp').showModal(),
     cineSound: (y: boolean) => { $('#cineSound').hidden = !y },
     qr: (svg: string) => { $('#qr').innerHTML = svg; $('.landing').classList.add('has-qr') },

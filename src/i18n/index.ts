@@ -38,6 +38,13 @@ const en = {
   copy: 'Copy link', copied: 'Link copied',
   gameHow: 'Move the sack to catch the gifts. Gold ones count three.', score: 'Score', best: 'Best', playAgain: 'Play again', done: 'Done', timeLeft: 'seconds left', wellDone: 'Well caught!',
   soundOn: 'Sound', countdown: 'until 2027 in Colombo', days: 'days',
+  steps: 'Three quick steps', allowStart: 'Allow and start', allow: 'Allow', music: 'Background song', low: 'Low', high: 'High',
+  askMotion: 'Motion', askCamera: 'Camera',
+  ios1: 'Allow motion', ios1b: 'So the tree stays still when you move', ios2: 'Allow the camera', ios2b: 'So you can see your own table', ios3: 'Point at a table and tap', ios3b: 'Your tree grows right there',
+  and1: 'Allow the camera', and1b: 'Choose “While visiting the site”', and2: 'Move over your table', and2b: 'Slowly, until the snowflake ring appears', and3: 'Tap to place your tree', and3b: 'It grows right there',
+  blocked: 'The camera is blocked', tryAgain: 'Try again',
+  iosFix1: 'Tap the page button beside the address', iosFix2: 'Open Website Settings and set Camera to Allow', iosFix3: 'Come back, tap Try again and allow motion too',
+  andFix1: 'Tap the icon on the left of the address', andFix2: 'Open Permissions and turn Camera on', andFix3: 'Come back and tap Try again',
 }
 export type Key = keyof typeof en
 
@@ -63,6 +70,13 @@ const si: Partial<Record<Key, string>> = {
   noCam: 'කැමරාව අක්‍රියයි. ඒ නිසා ගස අපේ කාමරයේ තැබුවා.', noAr: 'මෙම දුරකථනයේ AR නැත. ඒ නිසා ගස අපේ කාමරයේ තැබුවා.',
   inappTitle: 'බ්‍රව්සරයෙන් අරින්න', inappBody: 'මෙහි කැමරාව භාවිත කළ නොහැක. සබැඳිය පිටපත් කර Safari හෝ Chrome හි අරින්න, නැතිනම් 3D ලෙස ඉදිරියට යන්න.', copy: 'සබැඳිය පිටපත් කරන්න', copied: 'පිටපත් විය',
   gameHow: 'තෑගි ඇල්ලීමට මල්ල චලනය කරන්න. රන් තෑග්ගට ලකුණු තුනයි.', score: 'ලකුණු', best: 'හොඳම', playAgain: 'නැවත', done: 'අවසන්', wellDone: 'නියමයි!', soundOn: 'හඬ',
+  steps: 'පියවර තුනයි', allowStart: 'අවසර දී අරඹන්න', allow: 'Allow', music: 'පසුබිම් ගීතය', low: 'අඩු', high: 'වැඩි',
+  askMotion: 'චලනය', askCamera: 'කැමරාව',
+  ios1: 'චලනයට අවසර දෙන්න', ios1b: 'ඔබ ගමන් කරන විට ගස නොසෙල්වී තිබීමට', ios2: 'කැමරාවට අවසර දෙන්න', ios2b: 'ඔබේ මේසය පෙනීමට', ios3: 'මේසයකට යොමු කර තට්ටු කරන්න', ios3b: 'ගස එතැනම වැඩේ',
+  and1: 'කැමරාවට අවසර දෙන්න', and1b: '“While visiting the site” තෝරන්න', and2: 'මේසය මතින් ගෙන යන්න', and2b: 'හිම වළල්ල පෙනෙන තුරු සෙමින්', and3: 'ගස තැබීමට තට්ටු කරන්න', and3b: 'ගස එතැනම වැඩේ',
+  blocked: 'කැමරාව අවහිර කර ඇත', tryAgain: 'නැවත උත්සාහ කරන්න',
+  iosFix1: 'ලිපිනය අසල ඇති පිටු බොත්තම තට්ටු කරන්න', iosFix2: 'Website Settings අරින්න, Camera සඳහා Allow තෝරන්න', iosFix3: 'ආපසු පැමිණ නැවත උත්සාහ කරන්න, චලනයටද අවසර දෙන්න',
+  andFix1: 'ලිපිනයේ වම් පස ඇති අයිකනය තට්ටු කරන්න', andFix2: 'Permissions අරින්න, Camera සක්‍රිය කරන්න', andFix3: 'ආපසු පැමිණ නැවත උත්සාහ කරන්න',
 }
 
 // NEEDS NATIVE REVIEW: every Tamil string below.
@@ -87,6 +101,13 @@ const ta: Partial<Record<Key, string>> = {
   noCam: 'கேமரா இயங்கவில்லை. எனவே மரத்தை எங்கள் அறையில் வைத்தோம்.', noAr: 'இந்தத் தொலைபேசியில் AR இல்லை. எனவே மரத்தை எங்கள் அறையில் வைத்தோம்.',
   inappTitle: 'உலாவியில் திறக்கவும்', inappBody: 'இங்கே கேமராவைப் பயன்படுத்த முடியாது. இணைப்பை நகலெடுத்து Safari அல்லது Chrome இல் திறக்கவும், அல்லது 3D இல் தொடரவும்.', copy: 'இணைப்பை நகலெடு', copied: 'நகலெடுக்கப்பட்டது',
   gameHow: 'பரிசுகளைப் பிடிக்கப் பையை நகர்த்துங்கள். தங்கப் பரிசுக்கு மூன்று புள்ளிகள்.', score: 'புள்ளிகள்', best: 'சிறந்தது', playAgain: 'மீண்டும்', done: 'முடிந்தது', wellDone: 'அருமை!', soundOn: 'ஒலி',
+  steps: 'மூன்று எளிய படிகள்', allowStart: 'அனுமதித்துத் தொடங்கு', allow: 'Allow', music: 'பின்னணிப் பாடல்', low: 'குறைவு', high: 'அதிகம்',
+  askMotion: 'அசைவு', askCamera: 'கேமரா',
+  ios1: 'அசைவை அனுமதிக்கவும்', ios1b: 'நீங்கள் நகரும்போது மரம் அசையாமல் இருக்க', ios2: 'கேமராவை அனுமதிக்கவும்', ios2b: 'உங்கள் மேசையைக் காண', ios3: 'மேசையை நோக்கித் தட்டவும்', ios3b: 'மரம் அங்கேயே வளரும்',
+  and1: 'கேமராவை அனுமதிக்கவும்', and1b: '“While visiting the site” ஐத் தேர்ந்தெடுக்கவும்', and2: 'மேசைமேல் நகர்த்தவும்', and2b: 'பனி வளையம் தோன்றும் வரை மெதுவாக', and3: 'மரத்தை வைக்கத் தட்டவும்', and3b: 'அது அங்கேயே வளரும்',
+  blocked: 'கேமரா தடுக்கப்பட்டுள்ளது', tryAgain: 'மீண்டும் முயலவும்',
+  iosFix1: 'முகவரிக்கு அருகிலுள்ள பக்கப் பொத்தானைத் தட்டவும்', iosFix2: 'Website Settings திறந்து Camera க்கு Allow தேர்ந்தெடுக்கவும்', iosFix3: 'திரும்பி வந்து மீண்டும் முயலவும், அசைவையும் அனுமதிக்கவும்',
+  andFix1: 'முகவரியின் இடப்பக்க ஐகானைத் தட்டவும்', andFix2: 'Permissions திறந்து Camera ஐ இயக்கவும்', andFix3: 'திரும்பி வந்து மீண்டும் முயலவும்',
 }
 export const GREETINGS = ny
   ? { en: 'Happy New Year 2027', si: 'සුබ නව වසරක් වේවා!', ta: 'இனிய புத்தாண்டு நல்வாழ்த்துக்கள்!' }

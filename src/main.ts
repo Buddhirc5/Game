@@ -17,6 +17,7 @@ import { getLang, t } from './i18n'
 const ua = navigator.userAgent
 const mobile = /iPhone|iPad|Android/i.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1)
 const inApp = /FBAN|FBAV|Instagram|WhatsApp|Line\/|MicroMessenger|; wv\)/i.test(ua)
+const ios = /iPhone|iPad|iPod/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1)
 const canCamera = !!navigator.mediaDevices?.getUserMedia
 const wantAr = config.flags.ar && mobile && !forceRoom
 
@@ -33,8 +34,18 @@ let recorder: { stop(): void } | null = null
 const cap = () => import('./systems/Capture')
 const recordable = 'MediaRecorder' in window && !!HTMLCanvasElement.prototype.captureStream
 
+let guided = false, allowed = false
+// Someone who already allowed the camera goes straight in.
+if (wantAr) void navigator.permissions?.query({ name: 'camera' as PermissionName }).then(p => { allowed = p.state === 'granted' }).catch(() => {})
+
 const ui = buildUI({
-  start: () => void begin(wantAr),
+  start: () => {
+    // First tap shows what the phone is about to ask; the second one asks.
+    if (wantAr && canCamera && !inApp && !allowed && !guided) { guided = true; audio.unlock(); ui.guide() } else void begin(wantAr)
+  },
+  step: n => audio.chime(n + 1, 0.05),
+  retry: () => location.reload(),
+  music: l => audio.setMusic(l),
   start3d: () => void begin(false),
   skip: () => xmas.skipReveal(),
   light: m => xmas.setLights(m),
@@ -63,7 +74,7 @@ const ui = buildUI({
     }
     audio.tick()
   },
-  again: () => { if (!ar) return; audio.stopCarol(); ar.unplace(); ui.setCoach('scan'); setState('scanning'); armTip() },
+  again: () => { if (!ar) return; ar.unplace(); ui.setCoach('scan'); setState('scanning'); armTip() },
   replay: () => play(true),
   home: () => location.reload(),
   photo: () => void photo(),
@@ -72,14 +83,14 @@ const ui = buildUI({
   save: () => { if (shot) void cap().then(c => c.saveFile(shot!)) },
   share: async () => (shot ? (await cap()).shareFile(shot) : true),
   mute: () => { audio.unlock(); audio.setMuted(!audio.muted); return audio.muted },
-  sound: () => audio.tick(),
+  sound: () => audio.slide(),
   sheet: px => { room.lift = innerWidth > 859 ? 84 : px },
-  closeCinema: () => { xmas.closeCinema(); ui.cineSound(false) },
-  unmuteClip: () => { if (xmas.globe.video) xmas.globe.video.muted = false },
+  closeCinema: () => { xmas.closeCinema(); audio.duck(false); ui.cineSound(false) },
+  unmuteClip: () => { if (xmas.globe.video) { xmas.globe.video.muted = false; audio.duck(true) } },
   game: () => { ui.toast('gameHow', 3500); xmas.startGame() },
   stopGame: () => xmas.stopGame(),
   nudge: d => xmas.game.nudge(d),
-}, { ar: wantAr, clip: recordable })
+}, { ar: wantAr, clip: recordable, ios, music: audio.level })
 ui.setMute(audio.muted)
 ui.canUndo(false)
 
@@ -179,7 +190,8 @@ async function begin(tryAr: boolean) {
     room.canvas.style.display = ''
     ui.resetCta()
     if (inApp) { setState('landing'); room.resume(); ui.inApp(); return }
-    void enterRoom((e as Error).message === 'denied' ? 'noCam' : 'noAr')
+    if ((e as Error).message === 'denied') { guided = false; setState('landing'); room.resume(); ui.blocked(); return }
+    void enterRoom('noAr')
   }
 }
 const arReady = wantAr ? import('./stage/ArStage') : null
@@ -345,7 +357,7 @@ onShake(() => { if (getState() === 'play') xmas.flurry() })
 async function photo() {
   const c = await cap()
   setState('photo')
-  audio.bell(96, 0.1, 0, 0.1)
+  audio.shutter()
   const p = c.takePhoto(stage)
   ui.flash()
   navigator.vibrate?.(15)
@@ -374,6 +386,7 @@ document.addEventListener('visibilitychange', () => {
   else { audio.resume(); stage.resume(); gsap.globalTimeline.resume(); void v?.play() }
 })
 addEventListener('pointerup', () => audio.unlock(), { passive: true })
+document.addEventListener('click', e => { if ((e.target as HTMLElement).closest('button:not([data-sheet], [data-orn], [data-step], #photo)')) audio.tick() })
 document.addEventListener('contextmenu', e => { if (!(e.target as HTMLElement).closest('.media')) e.preventDefault() })
 document.addEventListener('gesturestart', e => e.preventDefault())
 
@@ -424,4 +437,4 @@ function showDebug() {
 }
 let lastError = '-'
 if (debug) addEventListener('error', e => { lastError = e.message })
-if (debug || import.meta.env.DEV) Object.assign(window, { xmas, room, gsap })
+if (debug || import.meta.env.DEV) Object.assign(window, { audio, xmas, room, gsap })

@@ -21,6 +21,7 @@ test('scan, place, grow, play', async ({ page, context }) => {
   await page.goto('/?debug=1&q=low')
   await page.locator('#start').tap()
   const body = page.locator('body')
+  // Camera access is already granted here, so the guide is skipped.
   await expect(body).toHaveAttribute('data-state', 'placing', { timeout: 45_000 })
   await page.touchscreen.tap(200, 500)
   await expect(body).toHaveAttribute('data-state', 'play', { timeout: 40_000 })
@@ -30,10 +31,13 @@ test('scan, place, grow, play', async ({ page, context }) => {
   expect(bad).toEqual([])
 })
 
-test('refused access goes to the 3D room with a friendly line', async ({ page }) => {
+test('refused access explains the fix, then opens the 3D room', async ({ page }) => {
   await page.addInitScript(() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', 'NotAllowedError') } })
   await page.goto('/?debug=1&q=low')
   await page.locator('#start').tap()
-  await expect(page.locator('.toast')).toContainText('set the tree up in our room', { timeout: 30_000 })
+  await expect(page.locator('#d-guide')).toContainText('Allow the camera')
+  await page.locator('#allow').tap()
+  await expect(page.locator('#d-fix')).toContainText('Permissions', { timeout: 30_000 })
+  await page.locator('#fix3d').tap()
   await expect(page.locator('body')).toHaveAttribute('data-state', 'play', { timeout: 45_000 })
 })
